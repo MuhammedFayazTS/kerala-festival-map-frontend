@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import Festval from "@/pages/Festival";
+import CookieConsentBar from "./components/CookieConsentBar";
+import InstallPrompt from "./components/InstallPrompt";
 
 function App() {
   const queryClient = new QueryClient()
@@ -27,6 +29,8 @@ function App() {
           </BrowserRouter>
           <Footer />
         </div>
+        <CookieConsentBar />
+        <InstallPrompt />
         <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>
     </ThemeProvider>

@@ -6,12 +6,24 @@ import { createRoot } from "react-dom/client";
 import MapSettingsPopover from "./MapSettingsPopover";
 import MapHeader from "./MapHeader";
 import { useFestivalContext } from "@/hooks/useFestivalContext";
+import { Button } from "@/components/ui/button";
+import { MapPin } from "lucide-react";
 
-const MapComponent: FC = () => {
+interface UserLocation {
+    latitude: number;
+    longitude: number;
+}
+
+interface MapComponentProps {
+    userLocation: UserLocation | null;
+}
+
+const MapComponent: FC<MapComponentProps> = ({ userLocation }) => {
     const mapRef = useRef<mapboxgl.Map | null>(null);
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const { filteredFestivals, autoPanEnabled } = useFestivalContext();
     const markersRef = useRef<Map<number, mapboxgl.Marker>>(new Map());
+    const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
     useEffect(() => {
         if (!mapContainerRef.current) return;
@@ -28,6 +40,31 @@ const MapComponent: FC = () => {
 
         return () => mapRef.current?.remove();
     }, []);
+
+    useEffect(() => {
+        if (!mapRef.current || !userLocation) return;
+
+        if (userMarkerRef.current) {
+            userMarkerRef.current.remove();
+        }
+
+        const userMarkerEl = document.createElement("div");
+        userMarkerEl.className = "user-location-marker";
+        userMarkerEl.innerHTML = `
+            <div class="relative">
+                <div class="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-75"></div>
+                <div class="relative w-4 h-4 bg-blue-600 border-2 border-white rounded-full shadow-lg"></div>
+            </div>
+        `;
+        userMarkerEl.style.width = "16px";
+        userMarkerEl.style.height = "16px";
+
+        const marker = new mapboxgl.Marker(userMarkerEl)
+            .setLngLat([userLocation.longitude, userLocation.latitude])
+            .addTo(mapRef.current);
+
+        userMarkerRef.current = marker;
+    }, [userLocation]);
 
     useEffect(() => {
         if (!mapRef.current) return;
@@ -47,7 +84,6 @@ const MapComponent: FC = () => {
 
         const currentMarkers = markersRef.current;
 
-        // Remove old markers that are no longer in the filtered list
         currentMarkers.forEach((marker, id) => {
             if (!filteredFestivals?.some((f) => f.id === id)) {
                 marker.remove();
@@ -55,7 +91,6 @@ const MapComponent: FC = () => {
             }
         });
 
-        // Add new markers
         filteredFestivals?.forEach((festival) => {
             if (currentMarkers.has(festival.id)) return;
 
@@ -88,11 +123,33 @@ const MapComponent: FC = () => {
         }
     }, [filteredFestivals, autoPanEnabled]);
 
+    const flyToUserLocation = () => {
+        if (!mapRef.current || !userLocation) return;
+
+        mapRef.current.flyTo({
+            center: [userLocation.longitude, userLocation.latitude],
+            zoom: 12,
+            essential: true,
+        });
+    };
+
     return (
         <section className="px-2 sm:px-0 py-2 sm:py-0 relative overflow-hidden w-full h-full rounded-xl bg-gray-50 dark:bg-neutral-900">
             <MapHeader />
             <div className="absolute w-full h-full rounded-xl" ref={mapContainerRef} />
             <MapSettingsPopover />
+
+            {userLocation && (
+                <Button
+                    onClick={flyToUserLocation}
+                    size="icon"
+                    variant="secondary"
+                    className="absolute bottom-4 right-4 h-10 w-10 rounded-full shadow-lg bg-white dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-gray-700 z-10 border border-gray-200 dark:border-gray-700"
+                    title="Go to my location"
+                >
+                    <MapPin className="h-5 w-5 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400" />
+                </Button>
+            )}
         </section>
     );
 };
