@@ -19,16 +19,34 @@ interface FestivalListProps {
     festivals: Festival[];
     isLoading: boolean;
     error: Error | null;
+    userLocation: { latitude: number; longitude: number } | null;
 }
 
-const FestivalList = ({ festivals, isLoading, error }: FestivalListProps) => {
+const calculateDistance = (
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number
+): number => {
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+};
+
+const FestivalList = ({ festivals, isLoading, error, userLocation }: FestivalListProps) => {
     const [range, setRange] = useState<DateRange | undefined>({
         from: new Date(),
         to: new Date(2030, 12, 30)
     })
     const [searchTerm, setSearchTerm] = useState<string>('')
     const [selectedDistrict, setSelectedDistrict] = useState<KeralaDistrict | undefined>()
-    const { setFilteredFestivals } = useFestivalContext()
+    const { setFilteredFestivals, radiusFilter } = useFestivalContext()
 
     const filterWithinRange = (festivals: Festival[], range: DateRange | undefined) => {
         if (!range) return festivals
@@ -95,6 +113,20 @@ const FestivalList = ({ festivals, isLoading, error }: FestivalListProps) => {
         );
     }
 
+    const filterByRadius = (festivals: Festival[], userLocation: { latitude: number; longitude: number } | null, radius: number | null) => {
+        if (!userLocation || !radius) return festivals;
+
+        return festivals.filter((festival) => {
+            const distance = calculateDistance(
+                userLocation.latitude,
+                userLocation.longitude,
+                festival.location.coordinates.latitude,
+                festival.location.coordinates.longitude
+            );
+            return distance <= radius;
+        });
+    };
+
     const filteredFestivals = useMemo(() => {
         let result = festivals
 
@@ -108,8 +140,12 @@ const FestivalList = ({ festivals, isLoading, error }: FestivalListProps) => {
             result = searchFestivals(result, debouncedSearchTerm);
         }
 
+        if (radiusFilter && userLocation) {
+            result = filterByRadius(result, userLocation, radiusFilter);
+        }
+
         return result
-    }, [debouncedSearchTerm, festivals, range, selectedDistrict])
+    }, [debouncedSearchTerm, festivals, range, selectedDistrict, radiusFilter, userLocation])
 
     useEffect(() => {
         setFilteredFestivals(filteredFestivals);
@@ -133,6 +169,11 @@ const FestivalList = ({ festivals, isLoading, error }: FestivalListProps) => {
                 <div className="flex items-center w-full">
                     <CardTitle className="text-md sm:text-sm lg:text-lg font-bold flex-1 min-w-0 truncate pr-3">
                         Kerala Festival List
+                        {radiusFilter && userLocation && (
+                            <span className="text-xs font-normal text-muted-foreground ml-2">
+                                (Within {radiusFilter} km)
+                            </span>
+                        )}
                     </CardTitle>
                     <div className="flex items-center gap-2.5 shrink-0">
                         <div className="h-9 w-9 sm:h-10 sm:w-10 backdrop-blur-sm bg-background/50 border border-border/50 rounded-lg overflow-hidden flex items-center justify-center">

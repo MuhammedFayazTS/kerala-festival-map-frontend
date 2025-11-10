@@ -24,6 +24,7 @@ const Index = () => {
 
   useEffect(() => {
     setClientLoaded(true);
+    // Call getUserLocation after client is loaded
     getUserLocation();
   }, []);
 
@@ -121,6 +122,7 @@ const Index = () => {
                   festivals={data?.festivals || []}
                   isLoading={isLoading}
                   error={error as Error}
+                  userLocation={userLocation}
                 />
               </ResizablePanel>
             </ResizablePanelGroup>

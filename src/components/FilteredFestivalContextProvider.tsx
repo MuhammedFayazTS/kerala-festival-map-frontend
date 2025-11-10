@@ -5,6 +5,7 @@ import type { Festival } from "@/types/festival";
 export const FilteredFestivalContextProvider = ({ children }: { children: ReactNode }) => {
     const [filteredFestivals, setFilteredFestivals] = useState<Festival[]>();
     const [autoPanEnabled, setAutoPanEnabled] = useState(true);
+    const [radiusFilter, setRadiusFilter] = useState<number | null>(null);
 
     return (
         <FilteredFestivalContext.Provider
@@ -13,6 +14,8 @@ export const FilteredFestivalContextProvider = ({ children }: { children: ReactN
                 setFilteredFestivals,
                 autoPanEnabled,
                 setAutoPanEnabled,
+                radiusFilter,
+                setRadiusFilter,
             }}
         >
             {children}
